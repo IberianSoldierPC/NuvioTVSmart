@@ -124,8 +124,8 @@ class Session {
           const time = this.resumeAt;
           this.resumeAt = null;
           if (time > 0 && Math.abs(this.video.currentTime - time) > 0.75) {
-            this.video.currentTime = time;
-          }
+            void this.seek(time).catch((error) => this.fail(error));
+          } else this.report("seeked", { time });
         }
         // Switching codecs makes Shaka reopen the media, which comes back paused.
         if (name === "canplay" && this.wantsPlay && this.started && this.video.paused) this.start();
@@ -305,7 +305,11 @@ class Session {
     this.resumeAt = null;
     this.seekTo = time;
     this.lastPosition = time;
-    if (!(this.video?.readyState > 0)) return;
+    // The page waits for "seeked": keep the position until the media can play.
+    if (!(this.video?.readyState > 0)) {
+      this.resumeAt = time;
+      return;
+    }
     if (this.file) await this.file.seek(time);
     else {
       this.video.currentTime = time;
@@ -346,6 +350,8 @@ class Session {
     try {
       await settled(this.adaptive?.destroy());
     } finally {
+      // The player must let go of its surface before it is released.
+      if (video.surfaceHandle) video.clearSurfaceHandle(video.surfaceHandle);
       await video.deinitialize();
     }
   }
