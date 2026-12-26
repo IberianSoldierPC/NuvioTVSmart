@@ -1012,7 +1012,13 @@ async function bootstrapApp() {
     requestMemory: () =>
       requestWebOsCompanionService({ method: "memoryTrace", timeoutMs: 1800 }).then(
         (result) => result?.payload?.memoryTrace || {}
-      )
+      ),
+    requestProcessEvents: () =>
+      requestWebOsCompanionService({
+        method: "memoryTrace",
+        parameters: { events: true },
+        timeoutMs: 8000
+      }).then((result) => result?.payload || {})
   });
 
   installCustomPosterFallback();

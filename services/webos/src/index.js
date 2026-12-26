@@ -8,6 +8,9 @@ var probeLocalServer = serverHost.probeLocalServer;
 var requestLocalHttp = serverHost.requestLocalHttp;
 var SUPABASE_PROXY_PATH = require("./supabaseProxy").SUPABASE_PROXY_PATH;
 var startExternalMemoryGuard = require("./externalMemoryGuard").startExternalMemoryGuard;
+var processWatch = require("./processWatch").createProcessWatch({
+  file: path.join(require("os").tmpdir(), "nuvio-process-watch.json")
+});
 var bitmapSubtitles = require("./bitmapSubtitles");
 var getBitmapSubtitleWindow = bitmapSubtitles.getBitmapSubtitleWindow;
 var getEmbeddedTextSubtitleWindow = bitmapSubtitles.getEmbeddedTextSubtitleWindow;
@@ -1648,7 +1651,12 @@ function registerEngineFsDiagnosticCommand() {
 // that work happens first, LS2 can report this service as not running while
 // the process is still booting on slower TVs.
 service.register("memoryTrace", function (message) {
-  respond(message, { returnValue: true, memoryTrace: readMemoryTrace() });
+  processWatch.start();
+  respond(message, {
+    returnValue: true,
+    memoryTrace: readMemoryTrace(),
+    processEvents: getMessagePayload(message).events ? processWatch.events() : undefined
+  });
 });
 registerCommand("ping", false);
 registerCommand("status", true);

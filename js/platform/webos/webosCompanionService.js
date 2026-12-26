@@ -55,6 +55,12 @@ export async function requestWebOsCompanionService({
           subscribe,
           timeoutMs
         });
+        if (method === "tracks") {
+          const kinds = (payload?.tracks || []).map((track) => track?.type || "?");
+          noteP2pTrace(
+            `TRACCE ${[...new Set(kinds)].map((kind) => `${kind} ${kinds.filter((item) => item === kind).length}`).join(", ")}`
+          );
+        }
         return {
           serviceId,
           payload

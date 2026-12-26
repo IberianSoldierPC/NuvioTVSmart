@@ -65,7 +65,25 @@ export function condenseP2pTrace(lines) {
     .reverse();
 }
 
-export function installP2pTrace(version, { getRoute, requestMemory, getPlugins }) {
+// Newest first; memory is "resident+swapped" MB for each process.
+export function formatProcessEvents(events) {
+  if (!Array.isArray(events) || !events.length) return "nessun processo morto";
+  return [...events]
+    .reverse()
+    .map((event) =>
+      [
+        `MORTO ${event.gone.join(", ")}`,
+        `dopo ${event.after}`,
+        ...event.before.slice(-8).reverse()
+      ].join("\n")
+    )
+    .join("\n");
+}
+
+export function installP2pTrace(
+  version,
+  { getRoute, requestMemory, requestProcessEvents, getPlugins }
+) {
   const lines = read();
   const last = lines[lines.length - 1] || "";
   const interrupted = Boolean(last) && !/CHIUS[OE]$/.test(last) && !last.includes("APP AVVIATA");
@@ -81,8 +99,24 @@ export function installP2pTrace(version, { getRoute, requestMemory, getPlugins }
     `${interrupted ? "RIAVVIO INATTESO, " : ""}APP AVVIATA${pluginsWereRunning ? " (plugin attivi)" : ""}`
   );
   console.warn(
-    `[TEST P2P 6 - ${version}] MB, dal piu recente\n${condenseP2pTrace(read()).slice(0, 45).join("\n")}`
+    `[TEST P2P 7 - ${version}] MB, dal piu recente\n${condenseP2pTrace(read()).slice(0, 45).join("\n")}`
   );
+  if (interrupted) {
+    setTimeout(
+      () =>
+        requestProcessEvents().then(
+          (payload) =>
+            console.warn(
+              `[TEST P2P 7 - PROCESSI] servizio attivo da ${payload.memoryTrace?.uptime ?? "?"}s\n${formatProcessEvents(payload.processEvents)}`
+            ),
+          (error) =>
+            console.warn(
+              `[TEST P2P 7 - PROCESSI] nessuna risposta ${error?.errorText || error?.message || ""}`
+            )
+        ),
+      3000
+    );
+  }
   globalThis.addEventListener?.("pagehide", () => route && add("PAGINA CHIUSA"));
   document.addEventListener(
     "visibilitychange",
