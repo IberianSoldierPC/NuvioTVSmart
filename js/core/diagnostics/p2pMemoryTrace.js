@@ -50,7 +50,7 @@ function sample(service = {}, plugins = {}) {
   const video = document.querySelector("video");
   const page = globalThis.performance?.memory || {};
   add(
-    `tv ${mb(service.available)} swap ${mb(service.swapFree)} serv ${mb(service.rss)} buf ${mb(service.external)} ` +
+    `tv ${mb(service.available)} swap ${mb(service.swapFree)} serv ${mb(service.rss)} max ${mb(service.peak)} buf ${mb(service.external)} ` +
       `app ${mb(page.usedJSHeapSize)} plugin ${plugins.running ?? "?"} ` +
       `video ${Math.round(Number(video?.currentTime || 0))}s r${video?.readyState ?? "-"} ${video?.videoWidth || 0}x${video?.videoHeight || 0} ` +
       `top ${(service.top || []).map((item) => `${item.name} ${mb(item.rss)}`).join(", ") || "?"}`
@@ -81,7 +81,7 @@ export function installP2pTrace(version, { getRoute, requestMemory, getPlugins }
     `${interrupted ? "RIAVVIO INATTESO, " : ""}APP AVVIATA${pluginsWereRunning ? " (plugin attivi)" : ""}`
   );
   console.warn(
-    `[TEST P2P 5 - ${version}] MB, dal piu recente\n${condenseP2pTrace(read()).slice(0, 45).join("\n")}`
+    `[TEST P2P 6 - ${version}] MB, dal piu recente\n${condenseP2pTrace(read()).slice(0, 45).join("\n")}`
   );
   globalThis.addEventListener?.("pagehide", () => route && add("PAGINA CHIUSA"));
   document.addEventListener(

@@ -313,6 +313,17 @@ function readTopProcesses() {
 }
 
 // Test build only: memory of this service and of the whole TV.
+function readPeakMemory() {
+  try {
+    return (
+      Number(/VmHWM:\s+(\d+)/.exec(require("fs").readFileSync("/proc/self/status", "utf8"))[1]) *
+      1024
+    );
+  } catch (_) {
+    return 0;
+  }
+}
+
 function readMemoryTrace() {
   var usage = process.memoryUsage();
   var info = "";
@@ -329,6 +340,7 @@ function readMemoryTrace() {
     pid: process.pid,
     uptime: Math.round(process.uptime()),
     rss: usage.rss,
+    peak: readPeakMemory(),
     heap: usage.heapUsed,
     external: usage.external,
     available: field("MemAvailable"),
