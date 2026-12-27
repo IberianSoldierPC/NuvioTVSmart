@@ -327,6 +327,19 @@ function readPeakMemory() {
   }
 }
 
+// Files in /tmp stay in RAM or swap until the TV really restarts.
+function readTemporaryStorage() {
+  try {
+    return String(require("child_process").execFileSync("df", ["-k", "/tmp"], { timeout: 3000 }))
+      .trim()
+      .split("\n")
+      .pop()
+      .replace(/\s+/g, " ");
+  } catch (_) {
+    return "";
+  }
+}
+
 function readMemoryTrace() {
   var usage = process.memoryUsage();
   var info = "";
@@ -342,6 +355,9 @@ function readMemoryTrace() {
   return {
     pid: process.pid,
     uptime: Math.round(process.uptime()),
+    tvUptime: Math.round(require("os").uptime()),
+    swapTotal: field("SwapTotal"),
+    shared: field("Shmem"),
     rss: usage.rss,
     peak: readPeakMemory(),
     heap: usage.heapUsed,
@@ -1655,7 +1671,8 @@ service.register("memoryTrace", function (message) {
   respond(message, {
     returnValue: true,
     memoryTrace: readMemoryTrace(),
-    processEvents: getMessagePayload(message).events ? processWatch.events() : undefined
+    processEvents: getMessagePayload(message).events ? processWatch.events() : undefined,
+    temporary: getMessagePayload(message).events ? readTemporaryStorage() : undefined
   });
 });
 registerCommand("ping", false);

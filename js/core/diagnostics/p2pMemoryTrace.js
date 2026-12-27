@@ -99,7 +99,7 @@ export function installP2pTrace(
     `${interrupted ? "RIAVVIO INATTESO, " : ""}APP AVVIATA${pluginsWereRunning ? " (plugin attivi)" : ""}`
   );
   console.warn(
-    `[TEST P2P 7 - ${version}] MB, dal piu recente\n${condenseP2pTrace(read()).slice(0, 45).join("\n")}`
+    `[TEST P2P 8 - ${version}] MB, dal piu recente\n${condenseP2pTrace(read()).slice(0, 45).join("\n")}`
   );
   if (interrupted) {
     setTimeout(
@@ -107,11 +107,11 @@ export function installP2pTrace(
         requestProcessEvents().then(
           (payload) =>
             console.warn(
-              `[TEST P2P 7 - PROCESSI] servizio attivo da ${payload.memoryTrace?.uptime ?? "?"}s\n${formatProcessEvents(payload.processEvents)}`
+              `[TEST P2P 8 - PROCESSI] servizio attivo da ${payload.memoryTrace?.uptime ?? "?"}s, TV accesa da ${Math.round((payload.memoryTrace?.tvUptime || 0) / 3600)}h, swap totale ${mb(payload.memoryTrace?.swapTotal)}, condivisa ${mb(payload.memoryTrace?.shared)}, tmp ${payload.temporary || "?"}\n${formatProcessEvents(payload.processEvents)}`
             ),
           (error) =>
             console.warn(
-              `[TEST P2P 7 - PROCESSI] nessuna risposta ${error?.errorText || error?.message || ""}`
+              `[TEST P2P 8 - PROCESSI] nessuna risposta ${error?.errorText || error?.message || ""}`
             )
         ),
       3000
