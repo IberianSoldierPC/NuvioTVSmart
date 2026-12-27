@@ -5,6 +5,9 @@ import * as internals from "./metaDetailsScreenContext.js";
 // Local and cached data answers within this time, so it still lands in the
 // first paint.
 const DETAIL_TRACKING_GRACE_MS = 150;
+// Android opens the streams of a Continue Watching card without loading the
+// details, so a slow addon can only hold them for this long.
+const CONTINUE_WATCHING_META_WAIT_MS = 4500;
 
 export function createMetaDetailsScreenMethods03() {
   const {
@@ -70,7 +73,8 @@ export function createMetaDetailsScreenMethods03() {
       const loadMeta = async () => {
         const globalResultPromise = metaRepository.getMetaFromAllAddons(itemType, itemId);
         if (sourceAddonBaseUrl && LayoutPreferences.get().preferExternalMetaAddonDetail !== false) {
-          const sourceResult = await withTimeout(metaRepository.getMeta(sourceAddonBaseUrl, sourceItemType, sourceItemId), 1800, {
+          const sourceResultPromise = metaRepository.getMeta(sourceAddonBaseUrl, sourceItemType, sourceItemId);
+          const sourceResult = await withTimeout(sourceResultPromise, 1800, {
             status: "error",
             message: "timeout"
           });
@@ -81,10 +85,13 @@ export function createMetaDetailsScreenMethods03() {
               String(sourceMeta.type || sourceItemType || "").toLowerCase() === "series" &&
               !(Array.isArray(sourceMeta.videos) ? sourceMeta.videos : []).some((video) => video?.season != null || video?.episode != null);
             if (!sourceMeta.background || sourceLacksEpisodes) {
-              const ownerResult = await withTimeout(globalResultPromise, 2200, {
-                status: "error",
-                message: "timeout"
-              });
+              // Only the artwork can be skipped when the other addons are slow.
+              const ownerResult = sourceLacksEpisodes
+                ? await globalResultPromise
+                : await withTimeout(globalResultPromise, 2200, {
+                    status: "error",
+                    message: "timeout"
+                  });
               if (ownerResult.status === "success") {
                 const ownerMeta = ownerResult.data || {};
                 return {
@@ -109,13 +116,16 @@ export function createMetaDetailsScreenMethods03() {
             }
             return sourceResult;
           }
+          // Android falls back to the catalog addon when the others have nothing.
+          const globalResult = await globalResultPromise;
+          return globalResult.status === "success" ? globalResult : sourceResultPromise;
         }
         return globalResultPromise;
       };
-      const metaPromise = withTimeout(loadMeta(), 4500, {
-        status: "error",
-        message: "timeout"
-      });
+      // Android keeps the loading state until the addons answer or their requests time out.
+      const metaPromise = this.params?.autoOpenContinueWatching
+        ? withTimeout(loadMeta(), CONTINUE_WATCHING_META_WAIT_MS, { status: "error", message: "timeout" })
+        : loadMeta();
       const ratingsPromise = metaPromise
         .then((result) => {
           if (token !== this.detailLoadToken || result.status !== "success") return null;
@@ -238,7 +248,6 @@ export function createMetaDetailsScreenMethods03() {
       }
       this.render(meta);
       this.applyPreferredEpisodeFocus?.();
-      this.isLoadingDetail = false;
       void this.refreshLibraryMembership(token);
       this.refreshRatingSource();
       // Both start playback from the resume point, so they need the tracking data.
