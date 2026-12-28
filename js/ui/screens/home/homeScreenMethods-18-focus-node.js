@@ -6,6 +6,7 @@ import {
   HOME_LEGACY_ROW_WINDOW_SELECTOR,
   HOME_ROW_WINDOW_SELECTOR
 } from "./homeRowWindow.js";
+import { recordHomeMove } from "../../../core/diagnostics/scrollPauseLog.js";
 import { chunkHomeGridCards } from "./homeScreenHelpers-14-get-home-grid-column-count.js";
 
 // Bounded TV runtimes decode the overlay after the focus frame instead of inside it.
@@ -22,6 +23,7 @@ export function createHomeScreenMethods18() {
       if (!current || !target || current === target) {
         return false;
       }
+      recordHomeMove(target, direction, Boolean(this.expandedPosterNode));
       this.refreshPendingHomeTrailerCleanup();
       this.homeRowWindow?.ensureReady(target);
       const focusStart = HOME_PERF_DEBUG ? homePerfNow() : 0;
